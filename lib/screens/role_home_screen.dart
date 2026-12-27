@@ -1,14 +1,25 @@
+//LydiaAnakPegabang104812
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_user.dart';
 import '../providers/auth_provider.dart';
 import '../theme/sats_theme.dart';
 import '../widgets/sats_header.dart';
+import 'ai_pre_verification_screen.dart';
 
 class RoleHomeScreen extends StatelessWidget {
   final AppUser user;
 
   const RoleHomeScreen({super.key, required this.user});
+
+  void _openAiCheck(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const AiPreVerificationScreen(),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +95,7 @@ class RoleHomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    ..._buildRoleBody(role),
+                    ..._buildRoleBody(context, role),
                   ],
                 ),
               ),
@@ -96,22 +107,49 @@ class RoleHomeScreen extends StatelessWidget {
                 border: Border(top: BorderSide(color: Color(0xFFECEAEF))),
               ),
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  Container(
-                    width: 44,
-                    height: 3,
-                    margin: const EdgeInsets.only(bottom: 6),
-                    color: SatsColors.primary,
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 3,
+                        margin: const EdgeInsets.only(bottom: 6),
+                        color: SatsColors.primary,
+                      ),
+                      const Icon(Icons.home_outlined, size: 22, color: SatsColors.dark),
+                      const Text(
+                        'Home',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: SatsColors.dark,
+                        ),
+                      ),
+                    ],
                   ),
-                  const Icon(Icons.home_outlined, size: 22, color: SatsColors.dark),
-                  const Text(
-                    'Home',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: SatsColors.dark,
+                  InkWell(
+                    onTap: () => _openAiCheck(context),
+                    borderRadius: BorderRadius.circular(8),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(height: 9),
+                          Icon(Icons.auto_awesome_outlined, size: 22, color: SatsColors.dark),
+                          Text(
+                            'AI Check',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: SatsColors.dark,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -123,7 +161,7 @@ class RoleHomeScreen extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildRoleBody(SatsRole role) {
+  List<Widget> _buildRoleBody(BuildContext context, SatsRole role) {
     switch (role) {
       case SatsRole.president:
         return [
@@ -222,7 +260,7 @@ class RoleHomeScreen extends StatelessWidget {
       case SatsRole.secretary:
         return [
           FilledButton.icon(
-            onPressed: () {},
+            onPressed: () => _openAiCheck(context),
             icon: const Icon(Icons.auto_awesome, size: 16),
             label: const Text('Run AI Check on Drafts'),
           ),
@@ -295,7 +333,7 @@ class RoleHomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           FilledButton.icon(
-            onPressed: () {},
+            onPressed: () => _openAiCheck(context),
             icon: const Icon(Icons.auto_awesome, size: 16),
             label: const Text('Run AI Budget Pre-Check'),
           ),
