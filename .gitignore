@@ -46,3 +46,14 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Android / Gradle local & signing files
+android/.gradle/
+android/local.properties
+android/captures/
+*.jks
+*.keystore
+key.properties
+
+# Firebase Android config (uncomment if your repo is public or you share it outside your team)
+android/app/google-services.json
