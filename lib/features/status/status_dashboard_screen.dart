@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:sats/core/theme/app_theme.dart';
-import 'package:sats/features/status/status_dashboard_service.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:sats_app/core/theme/app_theme.dart';
+import 'package:sats_app/features/status/status_dashboard_service.dart';
 
 /// FR-04: Real-time Status Dashboard & filtered submission list.
 class StatusDashboardScreen extends StatefulWidget {
@@ -33,11 +33,11 @@ class _StatusDashboardScreenState extends State<StatusDashboardScreen> {
   String _headerTitle() {
     switch (_activeFilter) {
       case 'Paperwork':
-        return 'Submission · Kertas Kerja';
+        return 'Submission Â· Kertas Kerja';
       case 'Memo':
-        return 'Submission · Memo';
+        return 'Submission Â· Memo';
       case 'Treasury':
-        return 'Submission · Treasury Form';
+        return 'Submission Â· Treasury Form';
       case 'All':
         return 'Submission';
       default:

@@ -1,9 +1,9 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:sats/core/theme/app_theme.dart';
+import 'package:sats_app/core/theme/app_theme.dart';
 
-/// Shared Figma-matched inline calendar (Su–Sa) with Month & Year selectors
+/// Shared Figma-matched inline calendar (Suâ€“Sa) with Month & Year selectors
 /// used across FR-06 (Set Deadline) and FR-08 (Booking Appointment).
 class SatsInlineCalendar extends StatefulWidget {
   final DateTime selectedDate;
@@ -394,3 +394,4 @@ class _CompactPickerPill<T> extends StatelessWidget {
     );
   }
 }
+

@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:sats/core/theme/app_theme.dart';
-import 'package:sats/core/widget/sats_inline_calendar.dart';
-import 'package:sats/features/booking/models/signing_slot_model.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:sats_app/core/theme/app_theme.dart';
+import 'package:sats_app/core/widget/sats_inline_calendar.dart';
+import 'package:sats_app/features/booking/models/signing_slot_model.dart';
 
 /// FR-08-01: Booking Appointment Screen
 class AppointmentBookingScreen extends StatefulWidget {
@@ -250,7 +250,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
           ),
           const SizedBox(height: 12),
 
-          // Signer Status Card (• Accepting)
+          // Signer Status Card (â€¢ Accepting)
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -299,7 +299,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Text(
-                    '• Accepting',
+                    'â€¢ Accepting',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -642,7 +642,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Text(
-                        '• Confirmed',
+                        'â€¢ Confirmed',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -705,7 +705,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${appointment.noJilid} • ready to print',
+                        '${appointment.noJilid} â€¢ ready to print',
                         style: const TextStyle(
                           fontSize: 11,
                           color: Colors.grey,
@@ -926,3 +926,4 @@ class _ManageActionCard extends StatelessWidget {
     );
   }
 }
+

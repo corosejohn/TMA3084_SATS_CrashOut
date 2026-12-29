@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:sats/core/theme/app_theme.dart';
-import 'package:sats/features/templates/template_library_service.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:sats_app/core/theme/app_theme.dart';
+import 'package:sats_app/features/templates/template_library_service.dart';
 
 /// FR-02 (Corina, 103739): Template Library Screen styled
 /// 24-hour cache status, search/category filters and offline retry.
@@ -257,7 +257,7 @@ class _TemplateLibraryScreenState extends State<TemplateLibraryScreen> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
-                        'Saved cache (${_formatTimestamp(_cachedAt!)}) — pull down to refresh',
+                        'Saved cache (${_formatTimestamp(_cachedAt!)}) â€” pull down to refresh',
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,

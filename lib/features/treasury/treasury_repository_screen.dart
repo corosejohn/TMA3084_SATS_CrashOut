@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:sats/core/theme/app_theme.dart';
-import 'package:sats/features/treasury/models/treasury_record_model.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:sats_app/core/theme/app_theme.dart';
+import 'package:sats_app/features/treasury/models/treasury_record_model.dart';
 
 /// FR-07-01: Treasury Repository & Receipt Upload Screen
 class TreasuryRepositoryScreen extends StatefulWidget {
@@ -51,9 +51,9 @@ class _TreasuryRepositoryScreenState extends State<TreasuryRepositoryScreen> {
             totalAmount: 'RM 3,450.00',
             dateLabel: '12 Nov 2026',
             auditHighlights: [
-              'Official Venue & PA System Deposit — RM 1,500.00',
-              'Stage Backdrop & Printing Vouchers — RM 1,150.00',
-              'Committee Refreshments & Logistics — RM 800.00',
+              'Official Venue & PA System Deposit â€” RM 1,500.00',
+              'Stage Backdrop & Printing Vouchers â€” RM 1,150.00',
+              'Committee Refreshments & Logistics â€” RM 800.00',
             ],
           ),
           const TreasuryRecord(
@@ -84,8 +84,8 @@ class _TreasuryRepositoryScreenState extends State<TreasuryRepositoryScreen> {
             totalAmount: 'RM 2,180.00',
             dateLabel: '08 Nov 2026',
             auditHighlights: [
-              'Cultural Attire Rental & Transport Receipts — RM 1,400.00',
-              'Hospitality & Souvenir Vouchers — RM 780.00',
+              'Cultural Attire Rental & Transport Receipts â€” RM 1,400.00',
+              'Hospitality & Souvenir Vouchers â€” RM 780.00',
             ],
           ),
         ];
@@ -112,7 +112,7 @@ class _TreasuryRepositoryScreenState extends State<TreasuryRepositoryScreen> {
         totalAmount: 'RM 1,250.00',
         dateLabel: '06 Dec 2026',
         auditHighlights: const [
-          'Official Dewan Arena Gemilang Deposit Receipt — RM 1,250.00',
+          'Official Dewan Arena Gemilang Deposit Receipt â€” RM 1,250.00',
         ],
       ),
       TreasuryRecord(
@@ -184,7 +184,7 @@ class _TreasuryRepositoryScreenState extends State<TreasuryRepositoryScreen> {
                     ),
                   ),
                   subtitle: Text(
-                    '${candidate.fileSizeLabel} • ${candidate.totalAmount}',
+                    '${candidate.fileSizeLabel} â€¢ ${candidate.totalAmount}',
                     style: const TextStyle(fontSize: 11, color: Colors.grey),
                   ),
                   trailing: const Icon(
@@ -412,7 +412,7 @@ class _TreasuryRepositoryScreenState extends State<TreasuryRepositoryScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${_stagedUpload!.fileSizeLabel} • Ready to upload (tap to change)',
+                              '${_stagedUpload!.fileSizeLabel} â€¢ Ready to upload (tap to change)',
                               style: const TextStyle(
                                 fontSize: 11,
                                 color: SatsColors.primaryAccent,
@@ -687,7 +687,7 @@ class _ReceiptViewerScreenState extends State<ReceiptViewerScreen> {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: const Text(
-                                '• Audited',
+                                'â€¢ Audited',
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -705,7 +705,7 @@ class _ReceiptViewerScreenState extends State<ReceiptViewerScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  '• ',
+                                  'â€¢ ',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     color: SatsColors.darkInk,
@@ -880,3 +880,4 @@ class _DashedRoundedRectPainter extends CustomPainter {
         oldDelegate.borderRadius != borderRadius;
   }
 }
+

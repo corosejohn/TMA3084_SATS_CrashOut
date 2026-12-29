@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:sats/core/theme/app_theme.dart';
-import 'package:sats/features/deadlines/models/deadline_model.dart';
-import 'package:sats/features/deadlines/set_deadline_screen.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:sats_app/core/theme/app_theme.dart';
+import 'package:sats_app/features/deadlines/models/deadline_model.dart';
+import 'package:sats_app/features/deadlines/set_deadline_screen.dart';
 
 enum _DeadlineFilter { all, upcoming, overdue, dueToday }
 
@@ -385,11 +385,11 @@ class _DeadlineItemCard extends StatelessWidget {
     final pillBg = overdue ? const Color(0xFFFBEAEA) : const Color(0xFFEEF9D6);
     final pillFg = overdue ? SatsColors.errorRed : const Color(0xFF689F38);
     final badgeText = completed
-        ? '• Completed'
-        : (overdue ? '• Overdue' : '• Upcoming');
+        ? 'â€¢ Completed'
+        : (overdue ? 'â€¢ Overdue' : 'â€¢ Upcoming');
     final footerStatus = completed
-        ? 'Submitted ✓'
-        : (overdue ? 'Overdue  →' : 'On track  →');
+        ? 'Submitted âœ“'
+        : (overdue ? 'Overdue  â†’' : 'On track  â†’');
 
     return GestureDetector(
       onTap: onTap,
@@ -439,8 +439,8 @@ class _DeadlineItemCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              '${item.documentType}   • Due ${item.formattedDate}'
-              '${overdue ? '   • ${item.daysOverdue} days late' : ''}',
+              '${item.documentType}   â€¢ Due ${item.formattedDate}'
+              '${overdue ? '   â€¢ ${item.daysOverdue} days late' : ''}',
               style: const TextStyle(fontSize: 11, color: Colors.grey),
             ),
             const SizedBox(height: 12),
@@ -607,7 +607,7 @@ class _ActionRequiredScreenState extends State<ActionRequiredScreen> {
           const SizedBox(height: 14),
           _MetadataCard(
             title: _currentItem.title,
-            badgeText: '• Overdue',
+            badgeText: 'â€¢ Overdue',
             isOverdue: true,
             rows: {
               'Programme': _currentItem.programme,
@@ -629,7 +629,7 @@ class _ActionRequiredScreenState extends State<ActionRequiredScreen> {
           _ActionOptionCard(
             title: 'Nudge the responsible member',
             subtitle: 'Send an in-app notification and FCM push alert',
-            statusTag: _currentItem.isNudged ? 'Sent ✓' : null,
+            statusTag: _currentItem.isNudged ? 'Sent âœ“' : null,
             onTap: _handleNudge,
           ),
           _ActionOptionCard(
@@ -640,7 +640,7 @@ class _ActionRequiredScreenState extends State<ActionRequiredScreen> {
           _ActionOptionCard(
             title: 'Escalate to President',
             subtitle: 'Flag as priority for executive attention.',
-            statusTag: _currentItem.isEscalated ? 'Escalated ✓' : null,
+            statusTag: _currentItem.isEscalated ? 'Escalated âœ“' : null,
             onTap: _handleEscalate,
           ),
           const SizedBox(height: 16),
@@ -726,7 +726,7 @@ class _DeadlineReminderScreenState extends State<DeadlineReminderScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                '${widget.item.documentType} • Responsible: ${widget.item.responsible}',
+                '${widget.item.documentType} â€¢ Responsible: ${widget.item.responsible}',
                 style: const TextStyle(fontSize: 12, color: Colors.grey),
               ),
               const SizedBox(height: 16),
@@ -768,7 +768,7 @@ class _DeadlineReminderScreenState extends State<DeadlineReminderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final statusBadge = widget.item.isCompleted ? '• Completed' : '• Upcoming';
+    final statusBadge = widget.item.isCompleted ? 'â€¢ Completed' : 'â€¢ Upcoming';
 
     return Scaffold(
       appBar: const SatsModuleAppBar(title: 'Deadline Reminder'),
@@ -825,8 +825,8 @@ class _DeadlineReminderScreenState extends State<DeadlineReminderScreen> {
                   : 'Review deadline',
               'Due': widget.item.formattedDateTime,
               'Remaining': widget.item.isCompleted
-                  ? '• Submitted'
-                  : '• ${widget.item.daysRemaining} more days',
+                  ? 'â€¢ Submitted'
+                  : 'â€¢ ${widget.item.daysRemaining} more days',
               'Reminder set': widget.item.reminderDisplayLabel,
             },
           ),
@@ -987,13 +987,13 @@ class DeadlineOverdueAlertScreen extends StatelessWidget {
           const SizedBox(height: 14),
           _MetadataCard(
             title: item.title,
-            badgeText: '• Overdue',
+            badgeText: 'â€¢ Overdue',
             isOverdue: true,
             rows: {
               'Deadline was': item.formattedDateTime,
               'Due': '${item.daysOverdue} days',
               'Reminder set': item.reminderDisplayLabel,
-              'Alert sent': '2 • 1 push, 1 in-app',
+              'Alert sent': '2 â€¢ 1 push, 1 in-app',
             },
           ),
           const SizedBox(height: 16),
@@ -1277,3 +1277,4 @@ class _ActionOptionCard extends StatelessWidget {
     );
   }
 }
+

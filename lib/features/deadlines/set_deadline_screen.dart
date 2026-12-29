@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:sats/core/theme/app_theme.dart';
-import 'package:sats/core/widget/sats_inline_calendar.dart';
-import 'package:sats/features/deadlines/models/deadline_model.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:sats_app/core/theme/app_theme.dart';
+import 'package:sats_app/core/widget/sats_inline_calendar.dart';
+import 'package:sats_app/features/deadlines/models/deadline_model.dart';
 
 /// FR-06-01: Set Deadline / Extend Deadline Screen
 class SetDeadlineScreen extends StatefulWidget {
@@ -463,3 +463,4 @@ class _SectionLabel extends StatelessWidget {
     );
   }
 }
+

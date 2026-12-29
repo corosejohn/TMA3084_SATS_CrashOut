@@ -1,4 +1,6 @@
+﻿import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:sats_app/services/ai_verification_service.dart';
 
 enum AiVerificationState {
   success,
@@ -19,21 +21,23 @@ class AiIssueItem {
 }
 
 class AiPreVerificationScreen extends StatefulWidget {
+  final AiVerificationState initialState;
   final String documentTitle;
   final String submittedAt;
   final String authorLabel;
   final String statusBadge;
-  final AiVerificationState initialState;
+  final AiVerificationService? verificationService;
   final VoidCallback? onSubmitDocument;
   final VoidCallback? onViewHistory;
 
   const AiPreVerificationScreen({
     super.key,
-    this.documentTitle = 'Scanning Kertas Kerja - Sakura Showcase 2026',
-    this.submittedAt = 'Submitted - 12 December 2026, 10:00 AM',
-    this.authorLabel = 'Lydia (Program Director)',
-    this.statusBadge = 'UPLOADED',
     this.initialState = AiVerificationState.success,
+    this.documentTitle = 'Proposal_Sakura_Showcase_2026.pdf',
+    this.submittedAt = 'Submitted: 14/10/2026 10:30 AM',
+    this.authorLabel = 'Author: Nur Aisyah (Secretary)',
+    this.statusBadge = 'DRAFT',
+    this.verificationService,
     this.onSubmitDocument,
     this.onViewHistory,
   });
@@ -51,12 +55,17 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
   static const Color _mutedText = Color(0xFF6B6578);
   static const Color _successCardBg = Color(0xFFEAFFEB);
   static const Color _successGreen = Color(0xFF3B6E22);
-  static const Color _errorCardBg = Color(0xFFFBD5D2);
+  static const Color _errorCardBg = Color(0xFFFFD5D2);
   static const Color _errorRed = Color(0xFFE53924);
   static const Color _badgeBg = Color(0xFFE3F5F9);
 
+  late final AiVerificationService _verificationService;
   late AiVerificationState _currentState;
+  AiVerificationResult? _latestResult;
+  PlatformFile? _selectedFile;
   bool _isScanning = false;
+  String? _documentTitle;
+  String? _submittedAt;
 
   final List<AiIssueItem> _demoIssues = const [
     AiIssueItem(
@@ -79,24 +88,128 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
   @override
   void initState() {
     super.initState();
+    _verificationService =
+        widget.verificationService ?? LocalDocumentVerificationService();
     _currentState = widget.initialState;
+    _documentTitle = widget.documentTitle;
+    _submittedAt = widget.submittedAt;
   }
 
-  /// Simulates running a Gemini AI check and cycles through the 3 states
-  /// so you can preview every design screen during demos.
-  Future<void> _runAiCheck() async {
-    setState(() => _isScanning = true);
-    await Future.delayed(const Duration(milliseconds: 900));
-    if (!mounted) return;
+  String _formatBytes(int? bytes) {
+    if (bytes == null || bytes <= 0) return '0 B';
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) {
+      return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    }
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+  }
 
-    setState(() {
-      _isScanning = false;
-      _currentState = switch (_currentState) {
-        AiVerificationState.success => AiVerificationState.unavailable,
-        AiVerificationState.unavailable => AiVerificationState.issuesFound,
-        AiVerificationState.issuesFound => AiVerificationState.success,
-      };
-    });
+  AiVerificationState _mapStatusToState(AiCheckStatus status) {
+    return switch (status) {
+      AiCheckStatus.passed => AiVerificationState.success,
+      AiCheckStatus.issuesFound => AiVerificationState.issuesFound,
+      AiCheckStatus.unavailable => AiVerificationState.unavailable,
+      AiCheckStatus.checking => _currentState,
+      AiCheckStatus.idle => _currentState,
+    };
+  }
+
+  List<AiIssueItem> get _activeIssues {
+    final findings = _latestResult?.findings ?? const <AiFinding>[];
+    if (findings.isEmpty) {
+      return _demoIssues;
+    }
+    return findings
+        .map(
+          (f) => AiIssueItem(
+            title: f.severity.toLowerCase() == 'error'
+                ? 'Verification Error'
+                : 'Verification Warning',
+            detail: f.message,
+            action: f.location != null
+                ? 'Review section: ${f.location}'
+                : 'Update the document and re-run AI Check.',
+          ),
+        )
+        .toList();
+  }
+
+  Future<void> _pickAndVerifyDocument() async {
+    setState(() => _isScanning = true);
+    try {
+      final picked = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg'],      );
+
+      if (picked.isEmpty) {
+        if (!mounted) return;
+        setState(() => _isScanning = false);
+        return;
+      }
+
+      final file = picked.first;
+      final sizeBytes = file.lengthSync() ?? await file.length();
+      final now = DateTime.now();
+      final formattedTime =
+          '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year} '
+          '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+
+      if (!mounted) return;
+      setState(() {
+        _selectedFile = file;
+        _documentTitle = '${file.name} (${_formatBytes(sizeBytes)})';
+        _submittedAt = 'Selected: $formattedTime';
+      });
+
+      final result = await _verificationService.verifyDocument(file);
+      if (!mounted) return;
+
+      setState(() {
+        _latestResult = result;
+        _currentState = _mapStatusToState(result.status);
+        _isScanning = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isScanning = false;
+        _currentState = AiVerificationState.unavailable;
+        _latestResult = AiVerificationResult(
+          status: AiCheckStatus.unavailable,
+          fileName: _selectedFile?.name ?? widget.documentTitle,
+          reason: 'Unable to pick or verify file: $e',
+        );
+      });
+    }
+  }
+
+  Future<void> _runAiCheck() async {
+    if (_selectedFile != null) {
+      setState(() => _isScanning = true);
+      try {
+        final result = await _verificationService.verifyDocument(_selectedFile!);
+        if (!mounted) return;
+        setState(() {
+          _latestResult = result;
+          _currentState = _mapStatusToState(result.status);
+          _isScanning = false;
+        });
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _isScanning = false;
+          _currentState = AiVerificationState.unavailable;
+          _latestResult = AiVerificationResult(
+            status: AiCheckStatus.unavailable,
+            fileName: _selectedFile?.name ?? widget.documentTitle,
+            reason: 'Verification failed: $e',
+          );
+        });
+      }
+      return;
+    }
+
+    await _pickAndVerifyDocument();
   }
 
   void _handleSubmitOrContinue() {
@@ -106,7 +219,7 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
     }
 
     final message = _currentState == AiVerificationState.unavailable
-        ? 'Continuing manually — draft remains unchanged.'
+        ? 'Continuing manually - draft remains unchanged.'
         : 'Document submitted for review.';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
@@ -161,9 +274,7 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
                     const SizedBox(height: 10),
                     _buildDocumentInfoCard(),
                     const SizedBox(height: 16),
-                    _isScanning
-                        ? _buildScanningCard()
-                        : _buildResultCard(),
+                    _isScanning ? _buildScanningCard() : _buildResultCard(),
                     const SizedBox(height: 14),
                     _buildDisclaimerCard(),
                     const SizedBox(height: 14),
@@ -280,7 +391,7 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            widget.documentTitle,
+            _documentTitle ?? widget.documentTitle,
             style: const TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
@@ -289,7 +400,7 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            widget.submittedAt,
+            _submittedAt ?? widget.submittedAt,
             style: const TextStyle(
               fontSize: 12,
               color: _mutedText,
@@ -367,8 +478,9 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
   }
 
   Widget _buildNoIssuesCard() {
-    const bullets = [
-      'Budget & Calculation: 100% accurate (No math errors found',
+    final bullets = [
+      _latestResult?.reason ??
+          'Budget & Calculation: 100% accurate (No math errors found)',
       'Missing Fields: All required sections and signatories complete',
       'Formatting & Guidelines: Complies with College Sakura standards',
       'Memos: Clear and Properly Indexed',
@@ -420,8 +532,10 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('• ',
-                      style: TextStyle(fontSize: 12, color: _darkText)),
+                  const Text(
+                    '* ',
+                    style: TextStyle(fontSize: 12, color: _darkText),
+                  ),
                   Expanded(
                     child: Text(
                       text,
@@ -442,8 +556,9 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
   }
 
   Widget _buildUnavailableCard() {
-    const bullets = [
-      'Status: No internet connection or AI service timeout',
+    final bullets = [
+      _latestResult?.reason ??
+          'Status: No internet connection or AI service timeout',
       'Draft State: Unchanged until manual action or retry',
       'Next Step: Tap Retry or continue editing manually',
     ];
@@ -496,8 +611,10 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('• ',
-                      style: TextStyle(fontSize: 12, color: _darkText)),
+                  const Text(
+                    '* ',
+                    style: TextStyle(fontSize: 12, color: _darkText),
+                  ),
                   Expanded(
                     child: Text(
                       text,
@@ -518,6 +635,7 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
   }
 
   Widget _buildIssuesFoundCard() {
+    final items = _activeIssues;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
@@ -534,11 +652,11 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: List.generate(_demoIssues.length, (index) {
-          final item = _demoIssues[index];
+        children: List.generate(items.length, (index) {
+          final item = items[index];
           return Padding(
             padding: EdgeInsets.only(
-              bottom: index == _demoIssues.length - 1 ? 0 : 18,
+              bottom: index == items.length - 1 ? 0 : 18,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -617,9 +735,9 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
   }
 
   Widget _buildActionButtons() {
-    final primaryLabel = _currentState == AiVerificationState.success
-        ? 'Run AI Check'
-        : 'Run AI Check Again';
+    final primaryLabel = _selectedFile == null
+        ? 'Pick & Run AI Check'
+        : 'Re-run AI Check';
 
     final secondaryLabel = _currentState == AiVerificationState.unavailable
         ? 'Continue Manually'
@@ -631,7 +749,7 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
           width: double.infinity,
           height: 46,
           child: ElevatedButton.icon(
-            onPressed: _isScanning ? null : _runAiCheck,
+            onPressed: _isScanning ? null : _pickAndVerifyDocument,
             style: ElevatedButton.styleFrom(
               backgroundColor: _primaryColor,
               foregroundColor: Colors.white,
@@ -640,7 +758,7 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
-            icon: const Icon(Icons.auto_awesome, size: 20),
+            icon: const Icon(Icons.folder_open, size: 20),
             label: Text(
               primaryLabel,
               style: const TextStyle(
@@ -650,6 +768,31 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
             ),
           ),
         ),
+        if (_selectedFile != null) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: OutlinedButton.icon(
+              onPressed: _isScanning ? null : _runAiCheck,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _darkText,
+                side: const BorderSide(color: _primaryColor),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              icon: const Icon(Icons.auto_awesome, size: 19),
+              label: const Text(
+                'Verify Current File Again',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 10),
         SizedBox(
           width: double.infinity,
@@ -739,3 +882,5 @@ class _AiPreVerificationScreenState extends State<AiPreVerificationScreen> {
     );
   }
 }
+
+

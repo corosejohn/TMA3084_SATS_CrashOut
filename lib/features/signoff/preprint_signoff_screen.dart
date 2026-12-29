@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:sats/core/theme/app_theme.dart';
-import 'package:sats/features/signoff/preprint_signoff_service.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:sats_app/core/theme/app_theme.dart';
+import 'package:sats_app/features/signoff/preprint_signoff_service.dart';
 
 /// FR-09: President Digital Pre-print Sign-off queue and print confirmation.
 class PreprintSignoffScreen extends StatefulWidget {
@@ -89,7 +89,7 @@ class _PreprintSignoffScreenState extends State<PreprintSignoffScreen> {
                             ),
                           ),
                           Text(
-                            '$fileName  •  $sizeLabel',
+                            '$fileName  â€¢  $sizeLabel',
                             style: const TextStyle(
                               fontSize: 11,
                               color: Colors.black54,
