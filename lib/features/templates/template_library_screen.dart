@@ -28,6 +28,27 @@ class _TemplateLibraryScreenState extends State<TemplateLibraryScreen> {
     'Treasury',
   ];
 
+  static const TemplateList _starterTemplates = [
+    {
+      'title': 'Kertas Kerja Program',
+      'category': 'Kertas Kerja',
+      'version': 'v3.2',
+      'format': 'DOCX',
+    },
+    {
+      'title': 'Official Memo',
+      'category': 'Memo',
+      'version': 'v2.1',
+      'format': 'DOCX',
+    },
+    {
+      'title': 'Treasury Budget Form',
+      'category': 'Treasury',
+      'version': 'v1.4',
+      'format': 'XLSX',
+    },
+  ];
+
   late final TemplateLibraryService _service;
   final TextEditingController _searchController = TextEditingController();
 
@@ -35,7 +56,7 @@ class _TemplateLibraryScreenState extends State<TemplateLibraryScreen> {
   bool _fromCache = false;
   DateTime? _cachedAt;
   String? _errorMessage;
-  TemplateList _templates = const [];
+  TemplateList _templates = _starterTemplates;
   String _selectedCategory = 'All';
   String _searchQuery = '';
 
@@ -68,11 +89,13 @@ class _TemplateLibraryScreenState extends State<TemplateLibraryScreen> {
         : await _service.loadTemplates(forceRefresh: false);
 
     if (!mounted) return;
+
+    final hasRemoteTemplates = result.templates.isNotEmpty;
     setState(() {
-      _templates = result.templates;
-      _fromCache = result.fromCache;
-      _cachedAt = result.cachedAt;
-      _errorMessage = result.errorMessage;
+      _templates = hasRemoteTemplates ? result.templates : _starterTemplates;
+      _fromCache = hasRemoteTemplates && result.fromCache;
+      _cachedAt = hasRemoteTemplates ? result.cachedAt : null;
+      _errorMessage = hasRemoteTemplates ? result.errorMessage : null;
       _isLoading = false;
     });
   }
@@ -291,7 +314,7 @@ class _TemplateLibraryScreenState extends State<TemplateLibraryScreen> {
                             ),
                           ),
                           TextButton(
-                            key: const Key('retry_templates_btn'),
+                            key: const Key('retry_templates_banner_btn'),
                             onPressed: () => _fetchTemplates(forceRefresh: true),
                             child: const Text('Retry'),
                           ),
