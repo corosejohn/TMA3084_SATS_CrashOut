@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:sats/core/theme/app_theme.dart';
-import 'package:sats/features/deadlines/models/deadline_model.dart';
-import 'package:sats/features/deadlines/set_deadline_screen.dart';
+import 'package:sats_app/core/theme/app_theme.dart';
+import 'package:sats_app/features/deadlines/models/deadline_model.dart';
+import 'package:sats_app/features/deadlines/set_deadline_screen.dart';
 
 enum _DeadlineFilter { all, upcoming, overdue, dueToday }
 

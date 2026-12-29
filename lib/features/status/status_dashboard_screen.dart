@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:sats/core/theme/app_theme.dart';
-import 'package:sats/features/status/status_dashboard_service.dart';
+import 'package:sats_app/core/theme/app_theme.dart';
+import 'package:sats_app/features/status/status_dashboard_service.dart';
 
 /// FR-04: Real-time Status Dashboard & filtered submission list.
 class StatusDashboardScreen extends StatefulWidget {

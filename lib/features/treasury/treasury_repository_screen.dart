@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:sats/core/theme/app_theme.dart';
-import 'package:sats/features/treasury/models/treasury_record_model.dart';
+import 'package:sats_app/core/theme/app_theme.dart';
+import 'package:sats_app/features/treasury/models/treasury_record_model.dart';
 
 /// FR-07-01: Treasury Repository & Receipt Upload Screen
 class TreasuryRepositoryScreen extends StatefulWidget {

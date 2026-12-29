@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:sats/core/theme/app_theme.dart';
-import 'package:sats/features/templates/template_library_service.dart';
+import 'package:sats_app/core/theme/app_theme.dart';
+import 'package:sats_app/features/templates/template_library_service.dart';
 
 /// FR-02 (Corina, 103739): Template Library Screen styled
 /// 24-hour cache status, search/category filters and offline retry.
