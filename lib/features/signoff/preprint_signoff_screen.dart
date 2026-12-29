@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:sats/core/theme/app_theme.dart';
-import 'package:sats/features/signoff/preprint_signoff_service.dart';
+import 'package:sats_app/core/theme/app_theme.dart';
+import 'package:sats_app/features/signoff/preprint_signoff_service.dart';
 
 /// FR-09: President Digital Pre-print Sign-off queue and print confirmation.
 class PreprintSignoffScreen extends StatefulWidget {
@@ -154,7 +154,11 @@ class _PreprintSignoffScreenState extends State<PreprintSignoffScreen> {
                               );
                             }
                             if (!mounted) return;
-                            Navigator.of(sheetContext).pop();
+                              if (sheetContext.mounted) {
+                                if (sheetContext.mounted) {
+                                  Navigator.of(sheetContext).pop();
+                                }
+                              }
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
@@ -164,7 +168,8 @@ class _PreprintSignoffScreenState extends State<PreprintSignoffScreen> {
                             );
                           } catch (_) {
                             if (!mounted) return;
-                            Navigator.of(sheetContext).pop();
+                              if (!sheetContext.mounted) return;
+                                Navigator.of(sheetContext).pop();
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:sats/core/theme/app_theme.dart';
-import 'package:sats/core/widget/sats_inline_calendar.dart';
-import 'package:sats/features/booking/models/signing_slot_model.dart';
+import 'package:sats_app/core/theme/app_theme.dart';
+import 'package:sats_app/core/widget/sats_inline_calendar.dart';
+import 'package:sats_app/features/booking/models/signing_slot_model.dart';
 
 /// FR-08-01: Booking Appointment Screen
 class AppointmentBookingScreen extends StatefulWidget {
