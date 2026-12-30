@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:sats_app/features/treasury/treasury_record_repository.dart';
 import 'package:sats_app/core/theme/app_theme.dart';
 import 'package:sats_app/features/treasury/models/treasury_record_model.dart';
 
@@ -36,59 +39,29 @@ class _TreasuryRepositoryScreenState extends State<TreasuryRepositoryScreen> {
   void initState() {
     super.initState();
     _selectedProgramme = _programmes.first;
-    _records =
-        widget.initialRecords ??
-        [
-          const TreasuryRecord(
-            id: 'TR-001',
-            programme: 'Sakura Show Case 2026',
-            fileName: 'Sakura_Receipts_Dec.pdf',
-            displayTitle: 'Sakura Showcase 2026 - Financial Report.pdf',
-            fileSizeLabel: '640 KB',
-            pageCount: 4,
-            format: TreasuryFileFormat.pdf,
-            verifiedBy: 'Treasurer',
-            totalAmount: 'RM 3,450.00',
-            dateLabel: '12 Nov 2026',
-            auditHighlights: [
-              'Official Venue & PA System Deposit — RM 1,500.00',
-              'Stage Backdrop & Printing Vouchers — RM 1,150.00',
-              'Committee Refreshments & Logistics — RM 800.00',
-            ],
-          ),
-          const TreasuryRecord(
-            id: 'TR-002',
-            programme: 'Sakura Show Case 2026',
-            fileName: 'Financial_Report_v2.xlsx',
-            displayTitle: 'Financial_Report_v2.xlsx',
-            fileSizeLabel: '320 KB',
-            pageCount: 2,
-            format: TreasuryFileFormat.xlsx,
-            verifiedBy: 'Treasurer',
-            totalAmount: 'RM 3,450.00',
-            dateLabel: '14 Nov 2026',
-            auditHighlights: [
-              'Income vs Expenditure Reconciliation Sheet Verified',
-              'Zero variance against approved HEP budget allocation',
-            ],
-          ),
-          const TreasuryRecord(
-            id: 'TR-003',
-            programme: 'Sakura Kenyalang 2026',
-            fileName: 'Kenyalang_Audit_Receipts.pdf',
-            displayTitle: 'Sakura Kenyalang 2026 - Audit Receipts.pdf',
-            fileSizeLabel: '1.4 MB',
-            pageCount: 6,
-            format: TreasuryFileFormat.pdf,
-            verifiedBy: 'Treasurer',
-            totalAmount: 'RM 2,180.00',
-            dateLabel: '08 Nov 2026',
-            auditHighlights: [
-              'Cultural Attire Rental & Transport Receipts — RM 1,400.00',
-              'Hospitality & Souvenir Vouchers — RM 780.00',
-            ],
-          ),
-        ];
+    _records = List.of(widget.initialRecords ?? []);
+    if (_usesFirestore && widget.canView) {
+      _subscription = TreasuryRecordRepository().watch().listen(
+            (items) => setState(() => _records = items),
+        onError: (Object e) => _showMessage('Could not load records: $e'),
+      );
+    }
+  }
+
+  StreamSubscription<List<TreasuryRecord>>? _subscription;
+
+  bool get _usesFirestore => widget.initialRecords == null;
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   List<TreasuryRecord> get _visibleRecords {
@@ -172,7 +145,7 @@ class _TreasuryRepositoryScreenState extends State<TreasuryRepositoryScreen> {
               ),
               const SizedBox(height: 14),
               ...sampleCandidates.map(
-                (candidate) => ListTile(
+                    (candidate) => ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: _FormatIconBadge(format: candidate.format),
                   title: Text(
@@ -211,7 +184,7 @@ class _TreasuryRepositoryScreenState extends State<TreasuryRepositoryScreen> {
     }
 
     final confirmed = TreasuryRecord(
-      id: 'TR-00${_records.length + 1}',
+      id: 'TR-${DateTime.now().millisecondsSinceEpoch}',
       programme: _selectedProgramme,
       fileName: _stagedUpload!.fileName,
       displayTitle: _stagedUpload!.displayTitle,
@@ -225,15 +198,16 @@ class _TreasuryRepositoryScreenState extends State<TreasuryRepositoryScreen> {
     );
 
     setState(() {
-      _records.insert(0, confirmed);
+      if (!_usesFirestore) _records.insert(0, confirmed);
       _stagedUpload = null;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${confirmed.fileName} uploaded to Treasury Repository.'),
-      ),
-    );
+    if (_usesFirestore) {
+      TreasuryRecordRepository().save(confirmed).catchError(
+            (Object e) => _showMessage('Could not save record: $e'),
+      );
+    }
+    _showMessage('Record details added. The file itself is not uploaded.');
   }
 
   void _openReceiptViewer(TreasuryRecord record) {
@@ -324,10 +298,10 @@ class _TreasuryRepositoryScreenState extends State<TreasuryRepositoryScreen> {
                 items: _programmes
                     .map(
                       (prog) => DropdownMenuItem<String>(
-                        value: prog,
-                        child: Text(prog),
-                      ),
-                    )
+                    value: prog,
+                    child: Text(prog),
+                  ),
+                )
                     .toList(),
                 onChanged: (val) {
                   if (val != null) {
@@ -364,63 +338,63 @@ class _TreasuryRepositoryScreenState extends State<TreasuryRepositoryScreen> {
                   ),
                   child: _stagedUpload == null
                       ? const Column(
-                          children: [
-                            Icon(
-                              Icons.cloud_upload_rounded,
-                              size: 46,
-                              color: SatsColors.primaryAccent,
-                            ),
-                            SizedBox(height: 10),
-                            Text(
-                              'Tap to Upload Receipt or\nFinancial Report',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: SatsColors.darkInk,
-                                height: 1.3,
-                              ),
-                            ),
-                            SizedBox(height: 6),
-                            Text(
-                              'Supported formats: PDF, XLSX,\nJPG, PNG ( Max 10MB)',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey,
-                                height: 1.3,
-                              ),
-                            ),
-                          ],
-                        )
-                      : Column(
-                          children: [
-                            const Icon(
-                              Icons.check_circle,
-                              size: 38,
-                              color: SatsColors.primaryAccent,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              _stagedUpload!.fileName,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: SatsColors.darkInk,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${_stagedUpload!.fileSizeLabel} • Ready to upload (tap to change)',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: SatsColors.primaryAccent,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
+                    children: [
+                      Icon(
+                        Icons.cloud_upload_rounded,
+                        size: 46,
+                        color: SatsColors.primaryAccent,
+                      ),
+                      SizedBox(height: 10),
+                      Text(
+                        'Tap to Upload Receipt or\nFinancial Report',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: SatsColors.darkInk,
+                          height: 1.3,
                         ),
+                      ),
+                      SizedBox(height: 6),
+                      Text(
+                        'Supported formats: PDF, XLSX,\nJPG, PNG ( Max 10MB)',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  )
+                      : Column(
+                    children: [
+                      const Icon(
+                        Icons.check_circle,
+                        size: 38,
+                        color: SatsColors.primaryAccent,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _stagedUpload!.fileName,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: SatsColors.darkInk,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${_stagedUpload!.fileSizeLabel} • Ready to upload (tap to change)',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: SatsColors.primaryAccent,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -699,7 +673,7 @@ class _ReceiptViewerScreenState extends State<ReceiptViewerScreen> {
                         ),
                         const SizedBox(height: 10),
                         ...record.auditHighlights.map(
-                          (line) => Padding(
+                              (line) => Padding(
                             padding: const EdgeInsets.only(bottom: 6),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
