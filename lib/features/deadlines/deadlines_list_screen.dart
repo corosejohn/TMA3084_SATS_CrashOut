@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:sats_app/features/deadlines/deadline_repository.dart';
 import 'package:sats_app/core/theme/app_theme.dart';
 import 'package:sats_app/features/deadlines/models/deadline_model.dart';
 import 'package:sats_app/features/deadlines/set_deadline_screen.dart';
@@ -22,46 +25,34 @@ class _DeadlinesListScreenState extends State<DeadlinesListScreen> {
   @override
   void initState() {
     super.initState();
-    _items =
-        widget.initialItems ??
-        [
-          SatsDeadlineItem(
-            id: '1',
-            title: 'Sakura Kenyalang 2026 - Financial Report',
-            programme: 'AGM JPK Sakura',
-            documentType: 'Treasury Form',
-            responsible: 'Bendahari Program',
-            type: DeadlineType.submission,
-            dueDateTime: DateTime.now().subtract(const Duration(days: 5)),
-          ),
-          SatsDeadlineItem(
-            id: '2',
-            title: 'Sakura Showcase 2026',
-            programme: 'Sakura Showcase 2026',
-            documentType: 'Proposal Paperwork',
-            responsible: 'Setiausaha Program',
-            type: DeadlineType.submission,
-            dueDateTime: DateTime.now().add(const Duration(days: 24)),
-          ),
-          SatsDeadlineItem(
-            id: '3',
-            title: 'Anggaran Majlis Makan Malam',
-            programme: 'Anggaran Majlis Makan Malam',
-            documentType: 'Treasury Form',
-            responsible: 'Bendahari Program',
-            type: DeadlineType.submission,
-            dueDateTime: DateTime.now().add(const Duration(days: 12)),
-          ),
-          SatsDeadlineItem(
-            id: '4',
-            title: 'Memo Mesyuarat Agung',
-            programme: 'AGM JPK Sakura',
-            documentType: 'Official Memo',
-            responsible: 'Setiausaha JPK',
-            type: DeadlineType.review,
-            dueDateTime: DateTime.now().add(const Duration(days: 18)),
-          ),
-        ];
+    _items = widget.initialItems ?? [];
+    if (widget.initialItems == null) {
+      _subscription = DeadlineRepository().watch().listen(
+            (items) => setState(() => _items = items),
+        onError: (Object e) => _showError('Could not load deadlines: $e'),
+      );
+    }
+  }
+
+  StreamSubscription<List<SatsDeadlineItem>>? _subscription;
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _save(SatsDeadlineItem item) {
+    if (widget.initialItems != null) return;
+    DeadlineRepository()
+        .save(item)
+        .catchError((Object e) => _showError('Could not save: $e'));
   }
 
   int get _overdueCount => _items.where((i) => i.isOverdue).length;
@@ -95,6 +86,7 @@ class _DeadlinesListScreenState extends State<DeadlinesListScreen> {
         _items[idx] = updated;
       }
     });
+    _save(updated);
   }
 
   Future<void> _openDetailScreen(SatsDeadlineItem item) async {
@@ -127,7 +119,8 @@ class _DeadlinesListScreenState extends State<DeadlinesListScreen> {
       MaterialPageRoute(builder: (_) => const SetDeadlineScreen()),
     );
     if (created != null) {
-      setState(() => _items.add(created));
+      setState(() => _items = [..._items, created]);
+      _save(created);
     }
   }
 
@@ -290,7 +283,7 @@ class _DeadlinesListScreenState extends State<DeadlinesListScreen> {
             )
           else
             ..._filteredItems.map(
-              (item) => Padding(
+                  (item) => Padding(
                 padding: const EdgeInsets.only(bottom: 14),
                 child: _DeadlineItemCard(
                   item: item,
@@ -440,7 +433,7 @@ class _DeadlineItemCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               '${item.documentType}   • Due ${item.formattedDate}'
-              '${overdue ? '   • ${item.daysOverdue} days late' : ''}',
+                  '${overdue ? '   • ${item.daysOverdue} days late' : ''}',
               style: const TextStyle(fontSize: 11, color: Colors.grey),
             ),
             const SizedBox(height: 12),
@@ -1176,7 +1169,7 @@ class _MetadataCard extends StatelessWidget {
           ),
           const Divider(height: 20),
           ...rows.entries.map(
-            (e) => Padding(
+                (e) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1191,8 +1184,8 @@ class _MetadataCard extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color:
-                          isOverdue &&
-                              (e.key == 'Days overdue' || e.key == 'Due')
+                      isOverdue &&
+                          (e.key == 'Days overdue' || e.key == 'Due')
                           ? SatsColors.errorRed
                           : SatsColors.darkInk,
                     ),

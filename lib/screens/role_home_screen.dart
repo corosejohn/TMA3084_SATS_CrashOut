@@ -3,20 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../features/booking/appointment_booking_screen.dart';
 import '../features/deadlines/deadlines_list_screen.dart';
-import '../features/deadlines/set_deadline_screen.dart';
 import '../features/signoff/preprint_signoff_screen.dart';
-import '../features/templates/template_library_screen.dart';
 import '../features/treasury/treasury_repository_screen.dart';
 import '../models/app_user.dart';
 import '../providers/auth_provider.dart';
 import '../theme/sats_theme.dart';
 import '../widgets/sats_header.dart';
 import 'ai_pre_verification_screen.dart';
-import 'm3_1_submit_document.dart';
-import 'm3_3_fifo_review_queue.dart';
-import 'm3_4_review_detail.dart';
-import 'm3_7_decision_revision.dart';
-import 'm5_1_memo_approval.dart';
+import 'template_flow.dart';
+import 'review_flow.dart';
+import '../features/status/status_dashboard_screen.dart';
 
 class RoleHomeScreen extends StatelessWidget {
   final AppUser user;
@@ -40,76 +36,11 @@ class RoleHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildFifoQueueScreen(BuildContext context) {
-    return M33FifoReviewQueueScreen(
-      submissions: const [],
-      onSelectSubmission: (_) =>
-          _openScreen(context, _buildReviewDetailScreen(context)),
-    );
-  }
-
-  Widget _buildReviewDetailScreen(BuildContext context) {
-    return M34ReviewDetailScreen(
-      title: 'Kertas Kerja: Sakura Showcase 2026',
-      meta: 'Submitted by: PD Sakura Showcase 2026',
-      attachment: 'sakura_showcase_2026.pdf',
-      budgetLabel: 'RM 3,450.00',
-      onApprove: (note) => _showNotice(
-        context,
-        note.isEmpty ? 'Approved' : 'Approved: $note',
-      ),
-      onReject: (reason) => _showNotice(
-        context,
-        reason.isEmpty ? 'Rejected' : 'Rejected: $reason',
-      ),
-      onRevisionRequired: (_) =>
-          _openScreen(context, _buildRevisionScreen(context)),
-      onPreviewConnectionLoss: (_) =>
-          _showNotice(context, 'Preview connection lost'),
-    );
-  }
-
-  Widget _buildRevisionScreen(BuildContext context) {
-    return M37DecisionRevisionScreen(
-      title: 'Kertas Kerja: Sakura Showcase 2026',
-      meta: '12 December 2026',
-      onSendRevisionRequest: (_) {
-        Navigator.pop(context);
-        _showNotice(context, 'Revision request sent');
-      },
-      onCancel: () => Navigator.pop(context),
-    );
-  }
-
-  Widget _buildMemoApprovalScreen(BuildContext context) {
-    return M51MemoApprovalScreen(
-      memoTitle: 'Memo: Sakura Sports Carnival Venue Booking',
-      lastIssuedNumber: 'SATS/MEMO/2026/014',
-      newNoJilid: 'SATS/MEMO/2026/015',
-      isIssued: false,
-      onApproveAndGenerate: () =>
-          _showNotice(context, 'Memo approved & generated'),
-      onOpenAdminOverride: () =>
-          _showNotice(context, 'Admin override opened'),
-    );
-  }
-
-  Widget _buildSubmitDocumentScreen(BuildContext context) {
-    return M31SubmitDocumentScreen(
-      onSubmit: (Map<String, String> _) {
-        Navigator.pop(context);
-        _showNotice(context, 'Document submitted');
-      },
-      onSaveDraft: (Map<String, String> _) =>
-          _showNotice(context, 'Draft saved'),
-      onValidationBlocked: (issues) => _showNotice(
-        context,
-        issues.isEmpty
-            ? 'Complete required fields first'
-            : 'Missing: ${issues.join(', ')}',
-      ),
-    );
-  }
+  Widget _buildFifoQueueScreen(BuildContext context) => queueFlow();
+  Widget _buildReviewDetailScreen(BuildContext context) => detailFlow();
+  Widget _buildRevisionScreen(BuildContext context) => revisionFlow();
+  Widget _buildMemoApprovalScreen(BuildContext context) => memoFlow();
+  Widget _buildSubmitDocumentScreen(BuildContext context) => submitFlow();
 
   @override
   Widget build(BuildContext context) {
@@ -220,28 +151,6 @@ class RoleHomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  InkWell(
-                    onTap: () => _openAiCheck(context),
-                    borderRadius: BorderRadius.circular(8),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(height: 9),
-                          Icon(Icons.auto_awesome_outlined, size: 22, color: SatsColors.dark),
-                          Text(
-                            'AI Check',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: SatsColors.dark,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -250,6 +159,45 @@ class RoleHomeScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _heading(String text) => Padding(
+    padding: const EdgeInsets.only(top: 4, bottom: 6),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        color: SatsColors.dark,
+      ),
+    ),
+  );
+
+  Widget _tile(String title, String subtitle, IconData? icon, VoidCallback onTap) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: _DashboardCard(
+          onTap: onTap,
+          child: Row(
+            children: [
+              if (icon != null) ...[
+                Icon(icon, color: SatsColors.dark),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    Text(subtitle,
+                        style: const TextStyle(fontSize: 11, color: SatsColors.mutedText)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 
   List<Widget> _buildRoleBody(BuildContext context, SatsRole role) {
     switch (role) {
@@ -303,6 +251,7 @@ class RoleHomeScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
+          _heading('Verified Proposals (Ready for Sign-Off)'),
           _DashboardCard(
             onTap: () => _openScreen(context, _buildReviewDetailScreen(context)),
             child: const Column(
@@ -350,23 +299,12 @@ class RoleHomeScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _openScreen(context, const AppointmentBookingScreen()),
-                  child: const Text('Signing Slots'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _openScreen(context, const TreasuryRepositoryScreen()),
-                  child: const Text('Treasury'),
-                ),
-              ),
-            ],
-          ),
+          _tile('Next Signing Session: Today, 2:30 PM - 3:30 PM',
+              '2 bookings scheduled - College Office', null,
+                  () => _openScreen(context, const AppointmentBookingScreen())),
+          _tile('Treasury & Financial Record', 'Access Treasury Repository', null,
+                  () => _openScreen(
+                  context, const TreasuryRepositoryScreen(canUpload: false))),
         ];
 
       case SatsRole.secretary:
@@ -417,6 +355,7 @@ class RoleHomeScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
+          _heading('Correction comment'),
           _DashboardCard(
             onTap: () => _openScreen(context, _buildRevisionScreen(context)),
             child: const ListTile(
@@ -431,23 +370,15 @@ class RoleHomeScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _openScreen(context, const TemplateLibraryScreen()),
-                  child: const Text('Templates'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _openScreen(context, const SetDeadlineScreen()),
-                  child: const Text('Set Deadline'),
-                ),
-              ),
-            ],
-          ),
+          _heading('Memo Approval'),
+          _tile('Memo Submission', '12 December 2026', Icons.description_outlined,
+                  () => _openScreen(context, _buildMemoApprovalScreen(context))),
+          _heading('Deadline Setup and Alerts'),
+          _tile('Set Submission Deadline', 'Next 14 December 2026', Icons.calendar_month,
+                  () => _openScreen(context, const DeadlinesListScreen())),
+          _heading('Booking Appointment'),
+          _tile('Booking Signing with President', 'Next available slot', Icons.event_available,
+                  () => _openScreen(context, const AppointmentBookingScreen())),
         ];
 
       case SatsRole.treasurer:
@@ -544,6 +475,12 @@ class RoleHomeScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
+          _tile('Sakura Sport Day 2026 - RM 1,500.00', '13 December 2026, 5:00 PM', null,
+                  () => _openScreen(context, const TreasuryRepositoryScreen())),
+          _tile('Treasury Repository',
+              'Sakura_Receipts_Dec.pdf (1.4 MB)\nFinancial_Report_v2.xlsx (320 KB)',
+              Icons.folder_outlined,
+                  () => _openScreen(context, const TreasuryRepositoryScreen())),
           FilledButton.icon(
             onPressed: () => _openScreen(context, const TreasuryRepositoryScreen()),
             icon: const Icon(Icons.cloud_upload_outlined, size: 18),
@@ -621,24 +558,10 @@ class RoleHomeScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _openScreen(context, const DeadlinesListScreen()),
-                  child: const Text('Deadlines'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _openScreen(context, const TemplateLibraryScreen()),
-                  child: const Text('Templates'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
+          _tile('Status Dashboard', 'Track your submissions', Icons.dashboard_outlined,
+                  () => _openScreen(context, const StatusDashboardScreen())),
+          _tile('Template Library', 'Official forms', Icons.folder_copy_outlined,
+                  () => _openScreen(context, const TemplateFlow())),
           const _DashboardCard(
             child: Row(
               children: [
