@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:sats_app/features/deadlines/deadline_reminder.dart';
 import 'package:sats_app/features/deadlines/deadline_repository.dart';
 import 'package:sats_app/core/theme/app_theme.dart';
 import 'package:sats_app/features/deadlines/models/deadline_model.dart';
@@ -261,6 +262,24 @@ class _DeadlinesListScreenState extends State<DeadlinesListScreen> {
               ),
             ),
           const SizedBox(height: 16),
+
+          // In-app reminders, shown while this screen is open
+          for (final item in _items.where((i) => isReminderDue(
+            due: i.dueDateTime,
+            reminderOffset: i.reminderOffset,
+            isCompleted: i.isCompleted,
+            now: DateTime.now(),
+          )))
+            Card(
+              color: const Color(0xFFEEF9D6),
+              margin: const EdgeInsets.only(bottom: 10),
+              child: ListTile(
+                leading: const Icon(Icons.notifications_active_outlined),
+                title: Text('Reminder: ${item.title}'),
+                subtitle: Text('Due ${item.formattedDateTime}'),
+                onTap: () => _openDetailScreen(item),
+              ),
+            ),
 
           if (_filteredItems.isEmpty)
             Container(
