@@ -1,3 +1,4 @@
+import 'package:sats_app/features/booking/appointment_booking_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -134,6 +135,23 @@ class _DeadlinesListScreenState extends State<DeadlinesListScreen> {
 
     return Scaffold(
       appBar: const SatsModuleAppBar(title: 'Deadlines'),
+      bottomNavigationBar: BottomNavigationBar(
+        type: BottomNavigationBarType.fixed,
+        onTap: (i) {
+          if (i == 0) Navigator.maybePop(context);
+          if (i == 2) {
+            Navigator.push(context, MaterialPageRoute(
+                builder: (_) => const AppointmentBookingScreen()));
+          }
+          if (i == 1 || i == 3) _showError('Open this from your home page');
+        },
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.description_outlined), label: 'Sign-off'),
+          BottomNavigationBarItem(icon: Icon(Icons.calendar_month_outlined), label: 'Schedule'),
+          BottomNavigationBarItem(icon: Icon(Icons.paid_outlined), label: 'Treasury'),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('open_set_deadline_fab'),
         backgroundColor: SatsColors.primaryAccent,
