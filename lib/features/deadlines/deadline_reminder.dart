@@ -16,4 +16,4 @@ bool isReminderDue({
   final offset = reminderOffsets[reminderOffset];
   if (offset == null || isCompleted || now.isAfter(due)) return false;
   return !now.isBefore(due.subtract(offset));
-}git status --short
+}

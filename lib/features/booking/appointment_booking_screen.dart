@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:sats_app/features/booking/booking_repository.dart';
 import 'package:sats_app/core/theme/app_theme.dart';
 import 'package:sats_app/core/widget/sats_inline_calendar.dart';
 import 'package:sats_app/features/booking/models/signing_slot_model.dart';
@@ -49,31 +52,48 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
   void initState() {
     super.initState();
     _selectedDocument = _approvedDocuments.first;
-    _appointments =
-        widget.initialAppointments ??
-        [
-          SigningAppointment(
-            id: 'BK-001',
-            signer: SignerRole.president,
-            purpose: 'Pre-print sign-off',
-            programme: 'Sakura Kenyalang 2026',
-            noJilid: 'No Jilid 007',
-            date: DateTime(2026, 11, 19),
-            timeSlot: '9.00-10.00',
-          ),
-          SigningAppointment(
-            id: 'BK-002',
-            signer: SignerRole.principal,
-            purpose: 'Hardcopy final signature',
-            programme: 'AGM JPK Sakura',
-            noJilid: 'No Jilid 006',
-            date: DateTime(2026, 11, 19),
-            timeSlot: '11.00-12.00',
-          ),
-        ];
+    _appointments = List.of(widget.initialAppointments ?? []);
+    if (_usesFirestore) {
+      final now = DateTime.now();
+      _selectedDate = DateTime(now.year, now.month, now.day);
+      _subscription = BookingRepository().watch().listen(
+            (items) => setState(() {
+          _appointments = items;
+          if (_selectedSlot != null && _isSlotBooked(_selectedSlot!)) {
+            _selectedSlot = null;
+          }
+        }),
+        onError: (Object e) => _showMessage('Could not load bookings: $e'),
+      );
+    }
+  }
 
-    if (_selectedSlot != null && _isSlotBooked(_selectedSlot!)) {
-      _selectedSlot = null;
+  StreamSubscription<List<SigningAppointment>>? _subscription;
+  bool _isSaving = false;
+
+  bool get _usesFirestore => widget.initialAppointments == null;
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Frees the slot locally and in Firestore.
+  void _release(SigningAppointment appointment) {
+    setState(() {
+      _appointments.removeWhere((a) => a.id == appointment.id);
+    });
+    if (_usesFirestore) {
+      BookingRepository().cancel(appointment.id).catchError(
+            (Object e) => _showMessage('Could not cancel: $e'),
+      );
     }
   }
 
@@ -125,13 +145,11 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
         builder: (_) => BookingConfirmationScreen(
           appointment: appointment,
           onCancelAppointment: () {
-            setState(() {
-              _appointments.removeWhere((a) => a.id == appointment.id);
-            });
+            _release(appointment);
           },
           onRescheduleAppointment: () {
+            _release(appointment);
             setState(() {
-              _appointments.removeWhere((a) => a.id == appointment.id);
               _selectedSigner = appointment.signer;
               _selectedPurpose = appointment.purpose;
               _selectedDate = appointment.date;
@@ -143,7 +161,8 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
     );
   }
 
-  void _confirmBooking() {
+  Future<void> _confirmBooking() async {
+    if (_isSaving) return;
     if (_selectedSlot == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select an available time slot.')),
@@ -164,7 +183,11 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
     }
 
     final created = SigningAppointment(
-      id: 'BK-00${_appointments.length + 1}',
+      id: BookingRepository.slotId(
+        _selectedSigner,
+        _selectedDate,
+        _selectedSlot!,
+      ),
       signer: _selectedSigner,
       purpose: _selectedPurpose,
       programme: _selectedDocument.programme,
@@ -173,10 +196,27 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
       timeSlot: _selectedSlot!,
     );
 
-    setState(() {
-      _appointments.add(created);
-      _selectedSlot = null;
-    });
+    if (_usesFirestore) {
+      _isSaving = true;
+      try {
+        await BookingRepository().book(created);
+      } on SlotAlreadyBookedException {
+        _showMessage('Someone else just booked this slot. Choose another.');
+        return;
+      } catch (e) {
+        _showMessage('Booking not saved: $e');
+        return;
+      } finally {
+        _isSaving = false;
+      }
+      if (!mounted) return;
+      setState(() => _selectedSlot = null);
+    } else {
+      setState(() {
+        _appointments.add(created);
+        _selectedSlot = null;
+      });
+    }
 
     _openAppointmentDetails(created);
   }
@@ -220,12 +260,12 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: selected
                             ? const [
-                                BoxShadow(
-                                  color: Color(0x0D000000),
-                                  blurRadius: 4,
-                                  offset: Offset(0, 2),
-                                ),
-                              ]
+                          BoxShadow(
+                            color: Color(0x0D000000),
+                            blurRadius: 4,
+                            offset: Offset(0, 2),
+                          ),
+                        ]
                             : null,
                       ),
                       child: Center(
@@ -366,10 +406,10 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                 items: _approvedDocuments
                     .map(
                       (doc) => DropdownMenuItem(
-                        value: doc,
-                        child: Text(doc.dropdownLabel),
-                      ),
-                    )
+                    value: doc,
+                    child: Text(doc.dropdownLabel),
+                  ),
+                )
                     .toList(),
                 onChanged: (val) {
                   if (val != null) setState(() => _selectedDocument = val);
